@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.lost.mapper.LostMapper">
+
+	<insert id="insertLostInfo" parameterType="org.example.lost.entity.LostInfo">
+		insert into t_lost_info (lost_id, kind_id, lost_name,
+      lost_place, lost_time, lost_decp,
+      lost_photo, user_id, lost_release_time,
+      lost_status, create_time, update_time,
+      found_user_id,check_status)
+        values (#{lostId,jdbcType=VARCHAR}, #{kindId,jdbcType=VARCHAR}, #{lostName,jdbcType=VARCHAR},
+          #{lostPlace,jdbcType=VARCHAR}, #{lostTime,jdbcType=TIMESTAMP}, #{lostDecp,jdbcType=VARCHAR},
+          #{lostPhoto,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, #{lostReleaseTime,jdbcType=TIMESTAMP},
+          #{lostStatus,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
+          #{foundUserId,jdbcType=VARCHAR},#{checkStatus})
+	</insert>
+
+    <sql id="Base_Column_List">
+        lost_id, kind_id, lost_name, lost_place, lost_time, lost_decp, lost_photo, user_id,
+        lost_release_time, lost_status, create_time, update_time, found_user_id
+    </sql>
+    <select id="selectList" resultType="org.example.lost.entity.LostInfo">
+        select t1.*, t2.kind_name  <!-- t2对应字典表 -->
+        from t_lost_info t1
+        left join t_kind t2 on t1.kind_id = t2.kind_id  <!-- 表名改为t_kind -->
+        where t1.lost_status=0
+        <if test="keyWord != null and keyWord != ''">
+            and (t1.lost_name like concat('%',#{keyWord},'%')
+            or t1.lost_place like concat('%',#{keyWord},'%')
+            or t1.lost_decp like concat('%',#{keyWord},'%'))
+        </if>
+        <if test="kindId != null and kindId!=''">
+            and t1.kind_id =#{kindId}
+        </if>
+        <if test="checkStatus != null">
+            and t1.check_status =#{checkStatus}
+        </if>
+        <if test="beginTime != null and endTime != null">
+            and t1.lost_time &gt;= date_format(#{beginTime},'%Y-%m-%d')
+            and t1.lost_time &lt;= date_format(#{endTime},'%Y-%m-%d')
+        </if>
+        order by t1.lost_time desc
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.String">
+        delete from t_lost_info
+        where lost_id = #{lostId,jdbcType=VARCHAR}
+    </delete>
+
+    <update id="updateByPrimaryKey" parameterType="org.example.lost.entity.LostInfo">
+        update t_lost_info
+        <set>
+            <if test="kindId != null">
+                kind_id = #{kindId,jdbcType=VARCHAR},
+            </if>
+            <if test="lostName != null">
+                lost_name = #{lostName,jdbcType=VARCHAR},
+            </if>
+            <if test="lostPlace != null">
+                lost_place = #{lostPlace,jdbcType=VARCHAR},
+            </if>
+            <if test="lostTime != null">
+                lost_time = #{lostTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="lostDecp != null">
+                lost_decp = #{lostDecp,jdbcType=VARCHAR},
+            </if>
+            <if test="lostPhoto != null">
+                lost_photo = #{lostPhoto,jdbcType=VARCHAR},
+            </if>
+            <if test="userId != null">
+                user_id = #{userId,jdbcType=VARCHAR},
+            </if>
+            <if test="lostReleaseTime != null">
+                lost_release_time = #{lostReleaseTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="lostStatus != null">
+                lost_status = #{lostStatus,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="foundUserId != null">
+                found_user_id = #{foundUserId,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where lost_id = #{lostId,jdbcType=VARCHAR}
+    </update>
+
+    <select id="selectByPrimaryKey" parameterType="org.example.lost.entity.vo.HistoryInfoVO" resultType="org.example.lost.entity.LostInfo">
+        select *
+        from t_lost_info
+        where user_id=#{userId}
+        <if test="status != null">
+            and lost_status=#{status}
+        </if>
+        <if test="beginTime != null and endTime != null">
+            and lost_release_time &gt;= date_format(#{beginTime},'%Y-%m-%d') and lost_release_time &lt;= date_format(#{endTime},'%Y-%m-%d')
+        </if>
+    </select>
+
+
+    <update id="updateReturns">
+        update t_lost_info
+        set found_user_id = #{userId,jdbcType=VARCHAR},lost_status = 1
+        where lost_id = #{lostId,jdbcType=VARCHAR}
+    </update>
+
+    <update id="updateCheckStatus">
+        update t_lost_info
+        set check_status=#{status}
+        where lost_id = #{lostId,jdbcType=VARCHAR}
+    </update>
+
+    <select id="selectUserPhone" resultType="String">
+        select user_phone
+        from t_lost_info t1 inner join t_user t2 on t2.user_id = t1.user_id
+        where lost_id=#{lostId}
+    </select>
+
+
+    <update id="updateCommentNum" parameterType="String">
+        update t_lost_info
+        set comment_num=comment_num+1
+        where lost_id=#{goodId}
+    </update>
+
+    <select id="selectToday" parameterType="String" resultType="Integer">
+        select count(*)
+        from t_lost_info
+        where lost_time = date_format(#{format},'%Y-%m-%d')
+    </select>
+
+    <select id="selectCurrent" resultType="Integer">
+        select count(*)
+        from t_lost_info
+        where lost_status=0
+    </select>
+
+    <select id="selectSum" resultType="Integer">
+        select count(*)
+        from t_lost_info
+    </select>
+</mapper>
